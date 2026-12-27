@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12354a">
+  <meta name="description" content="Offline household organizer for user-entered medicine schedules and strip stock.">
+  <title>AushadhiCheck — Household Medicine Organizer</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/style.css">
+  <script defer src="../src/lib/saltDatabase.js"></script>
+  <script defer src="../src/lib/saltGuard.js"></script>
+  <script defer src="../src/lib/doseScheduler.js"></script>
+  <script defer src="../src/lib/taperEngine.js"></script>
+  <script defer src="../src/lib/exportGenerators.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to medicine plan</a>
+  <header class="site-header">
+    <div class="brand-lockup">
+      <div class="brand-mark" aria-hidden="true">अ</div>
+      <div>
+        <p class="eyebrow">Offline household organizer</p>
+        <h1>AushadhiCheck</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="offline-status" class="status-pill">Checking offline status…</span>
+      <span id="save-status" class="subtle">Changes stay in this browser</span>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="safety-banner" aria-labelledby="safety-title">
+      <div class="safety-icon" aria-hidden="true">!</div>
+      <div>
+        <h2 id="safety-title">Informational organizer only — not medical advice</h2>
+        <p>Follow the prescriber’s instructions. Confirm medicine names, strengths, directions, and uncertainties with a qualified doctor or pharmacist. Do not use this tool to start, stop, substitute, or change treatment. Alerts and a clear screen are not clinical approval.</p>
+      </div>
+    </section>
+
+    <section class="section-card demo-card" aria-labelledby="demo-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Explore with synthetic data</p>
+          <h2 id="demo-title">One-click demo plans</h2>
+        </div>
+        <p class="section-note">Demo plans replace the current on-screen plan and are saved locally.</p>
+      </div>
+      <div class="preset-grid">
+        <button class="preset-button" type="button" data-preset="overlap">
+          <span class="preset-number">01</span>
+          <span><strong>Elder Post-Fever Overlap Demo</strong><small>Highlights paracetamol shared by Dolo 650 and Combiflam.</small></span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="preset-button" type="button" data-preset="taper">
+          <span class="preset-number">02</span>
+          <span><strong>Multi-Phase Taper &amp; Meal Schedule Demo</strong><small>Shows meal timing, step-down phases, and strip countdown.</small></span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <details class="section-card routine-card" open>
+      <summary class="section-heading summary-heading">
+        <div><p class="eyebrow">Local household profile</p><h2>Routine &amp; review context</h2></div>
+        <span class="summary-hint">Edit wake, meals, sleep, and optional adult reference context</span>
+      </summary>
+      <div class="routine-grid">
+        <label class="field"><span>Display label <small>Optional; stays on this device</small></span><input id="profile-label" type="text" maxlength="48" autocomplete="off" placeholder="Household plan"></label>
+        <label class="field"><span>Wake</span><input id="time-wake" type="time" value="07:00"></label>
+        <label class="field"><span>Breakfast</span><input id="time-breakfast" type="time" value="08:30"></label>
+        <label class="field"><span>Lunch</span><input id="time-lunch" type="time" value="13:30"></label>
+        <label class="field"><span>Dinner</span><input id="time-dinner" type="time" value="20:30"></label>
+        <label class="field"><span>Sleep</span><input id="time-sleep" type="time" value="22:30"></label>
+        <label class="field"><span>Projection date</span><input id="reference-date" type="date"></label>
+      </div>
+      <label class="check-row adult-toggle"><input id="adult-context" type="checkbox"><span><strong>Adult reference context (18+)</strong><small>Enables only the scoped adult paracetamol reference. This is not a personal dose limit. Leave off for children or unknown age.</small></span></label>
+    </details>
+
+    <div class="workspace-grid">
+      <section class="section-card entry-card" aria-labelledby="entry-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">User-entered details</p><h2 id="entry-title">Medicine strip entry</h2></div>
+        </div>
+        <form id="medicine-form">
+          <label class="field">
+            <span>Find a known brand or type a custom name</span>
+            <input id="brand-input" type="text" list="brand-options" autocomplete="off" placeholder="Try Dolo 650 or enter your own">
+            <datalist id="brand-options"></datalist>
+          </label>
+          <div id="brand-reference" class="reference-note" aria-live="polite">Choose a product to see its reference composition. Check the physical pack before relying on any match.</div>
+          <label class="field"><span>Medicine display name <small>As written on the pack or prescription</small></span><input id="medicine-name" type="text" required maxlength="80" autocomplete="off"></label>
+          <label class="field"><span>Active ingredients and strength per unit <small>Custom format: name:mg, name:mg. Use exact label units.</small></span><input id="ingredients-input" type="text" placeholder="e.g. paracetamol:500" autocomplete="off"></label>
+          <div class="form-grid">
+            <label class="field"><span>Dose each time</span><input id="dose-amount" type="number" min="0.01" step="any" placeholder="1"></label>
+            <label class="field"><span>Dose unit</span><select id="dose-unit"><option value="tablet">tablet</option><option value="capsule">capsule</option><option value="mL">mL</option><option value="mg">mg</option><option value="other">other / unresolved</option></select></label>
+            <label class="field"><span>Doses per day</span><input id="frequency" type="number" min="1" max="12" step="1" placeholder="Required"></label>
+            <label class="field"><span>Minimum spacing (hours)</span><input id="spacing" type="number" min="0" max="24" step="0.5" placeholder="Optional"></label>
+          </div>
+          <div class="form-grid meal-form-grid">
+            <label class="field"><span>Meal / timing rule</span><select id="meal-rule"><option value="UNRESOLVED">Needs review</option><option value="EMPTY_STOMACH">Empty stomach</option><option value="BEFORE_FOOD">Before food</option><option value="AFTER_FOOD">After food</option><option value="WITH_FOOD">With food</option><option value="BEDTIME">Bedtime</option><option value="ANYTIME">Anytime as prescribed</option></select></label>
+            <label class="field"><span>Current strip stock (tablets/capsules)</span><input id="stock-count" type="number" min="0" step="any" placeholder="Optional"></label>
+          </div>
+          <label class="check-row confirm-food"><input id="confirm-food-rule" type="checkbox"><span><strong>I checked this timing rule against the prescription or pack</strong><small>Reference notes are drafts; the scheduler uses a meal rule only after this confirmation.</small></span></label>
+          <div class="course-inputs">
+            <h3>Course &amp; taper (optional)</h3>
+            <div class="form-grid">
+              <label class="field"><span>Course start date</span><input id="course-start" type="date"></label>
+              <label class="field"><span>Fixed course length (days)</span><input id="course-days" type="number" min="1" max="365" step="1" placeholder="Use phases below or leave blank"></label>
+            </div>
+            <label class="field"><span>Taper phases <small>One phase per line: days, dose each time, doses per day</small></span><textarea id="taper-phases" rows="4" placeholder="3, 2, 2&#10;3, 1, 2&#10;3, 0.5, 2"></textarea></label>
+          </div>
+          <div class="form-actions"><button id="save-medicine-button" class="primary-button" type="submit">Add medicine to plan</button><button class="quiet-button" type="reset">Clear entry</button></div>
+        </form>
+      </section>
+
+      <section class="section-card current-plan-card" aria-labelledby="plan-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">Stored locally</p><h2 id="plan-title">Current household plan</h2></div>
+          <span id="medicine-count" class="count-badge">0 items</span>
+        </div>
+        <div id="medicine-list" class="medicine-list empty-state">No medicines yet. Add an entry or load a synthetic demo.</div>
+        <div class="privacy-footnote"><span aria-hidden="true">⌂</span><p>Saved only in this browser profile. No account, cloud sync, analytics, or external API calls. Clearing browser data can remove this plan.</p></div>
+      </section>
+    </div>
+
+    <section class="section-card analysis-card" aria-labelledby="alerts-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Review prompts</p><h2 id="alerts-title">Live safety alerts</h2></div>
+        <span id="alert-count" class="count-badge neutral">0 prompts</span>
+      </div>
+      <p class="section-note">Duplicate and reference checks use entered data and a versioned reference list. Missing details remain unresolved. No alert or no alert is a clinical decision.</p>
+      <div id="alerts-list" class="alert-list" aria-live="polite"><p class="empty-state">Add medicines to see review prompts.</p></div>
+    </section>
+
+    <section class="section-card schedule-card" aria-labelledby="schedule-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Local day view</p><h2 id="schedule-title">Daily timetable</h2></div>
+        <span id="schedule-status" class="count-badge neutral">Waiting for entries</span>
+      </div>
+      <div id="schedule-conflicts" class="conflict-list" aria-live="polite"></div>
+      <div id="schedule-grid" class="schedule-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="section-card stock-card" aria-labelledby="stock-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Logistics estimate</p><h2 id="stock-title">Course &amp; strip countdown</h2></div>
+      </div>
+      <div id="stock-list" class="stock-grid"><p class="empty-state">Add a course length or explicit taper phases and stock count to get an estimate.</p></div>
+      <p class="section-note caution-note">Stock estimates do not authorize changing, delaying, substituting, or stopping treatment.</p>
+    </section>
+
+    <section class="section-card export-card" aria-labelledby="export-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Generated in this browser</p><h2 id="export-title">Caregiver exports</h2></div>
+      </div>
+      <div class="export-actions">
+        <button id="download-svg" class="primary-button" type="button">Download A4 chart SVG</button>
+        <button id="print-chart" class="secondary-button" type="button">Print chart</button>
+        <button id="download-ics" class="secondary-button" type="button">Download .ics reminders</button>
+        <button id="download-json" class="quiet-button" type="button">Export local JSON backup</button>
+        <label class="file-button quiet-button">Import JSON backup<input id="import-json" type="file" accept="application/json,.json"></label>
+      </div>
+      <p class="section-note">Calendar events are reminders based on entered instructions; they may not fire offline and do not confirm a dose was taken. Patient names are not added to calendar events by default.</p>
+      <div class="chart-preview-wrap"><div class="preview-label">Live chart preview</div><iframe id="chart-preview" title="Printable caregiver fridge chart preview" sandbox="allow-same-origin allow-modals"></iframe></div>
+    </section>
+
+    <footer class="page-footer">
+      <p>AushadhiCheck organizes household-entered information. It does not diagnose, prescribe, or verify clinical suitability.</p>
+      <button id="clear-data" class="text-danger" type="button">Delete local plan from this browser</button>
+    </footer>
+  </main>
+</body>
+</html>
