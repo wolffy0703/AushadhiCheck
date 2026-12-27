@@ -1,0 +1,12 @@
+node_modules/
+.env
+.DS_Store
+
+# Operating system and editor temporary files
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
