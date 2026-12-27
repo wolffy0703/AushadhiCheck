@@ -1,10 +1,11 @@
 "use strict";
-const CACHE_NAME = "aushadhicheck-stage3b-v1";
+const CACHE_NAME = "aushadhicheck-stage5-v1";
 const BASE = self.registration.scope;
 const ASSETS = [
   new URL("./index.html", BASE).href,
   new URL("./css/style.css", BASE).href,
   new URL("./js/app.js", BASE).href,
+  new URL("./js/localState.js", BASE).href,
   new URL("./manifest.webmanifest", BASE).href,
   new URL("../src/lib/saltDatabase.js", BASE).href,
   new URL("../src/lib/saltGuard.js", BASE).href,

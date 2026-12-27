@@ -4,10 +4,16 @@
   if (root) root.AushadhiExportGenerators = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  const esc = (value) => String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  function esc(value) {
+    return [...String(value == null ? "" : value)].map((character) => {
+      const code = character.codePointAt(0);
+      if (!(code === 0x9 || code === 0xa || code === 0xd || (code >= 0x20 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || (code >= 0x10000 && code <= 0x10ffff))) return "\uFFFD";
+      return character.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    }).join("");
+  }
   function scheduleSlots(result) { return Array.isArray(result) ? result : Array.isArray(result?.slots) ? result.slots : []; }
   function alertItems(alerts) { return (Array.isArray(alerts) ? alerts : Array.isArray(alerts?.alerts) ? alerts.alerts : []).filter((item) => item && typeof item === "object"); }
-  function stockItems(statuses) { return Array.isArray(statuses) ? statuses : statuses ? [statuses] : []; }
+  function stockItems(statuses) { return (Array.isArray(statuses) ? statuses : statuses ? [statuses] : []).filter((item) => item && typeof item === "object"); }
   function generateFridgeChartSVG(patientName, scheduleResult, alerts, stockStatuses, generatedAt = null) {
     const slots = scheduleSlots(scheduleResult).filter((slot) => slot && typeof slot === "object");
     const groups = { Morning: [], Afternoon: [], Evening: [], Night: [] };
@@ -37,7 +43,18 @@
     for (let i = 0; i < text.length; i += 1) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
     return (hash >>> 0).toString(16).padStart(8, "0");
   }
-  function icsEscape(value) { return String(value == null ? "" : value).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;"); }
+  function icsEscape(value) { return [...String(value == null ? "" : value)].map((character) => { const code = character.codePointAt(0); return code < 0x20 && code !== 0x0a && code !== 0x0d ? "\uFFFD" : character; }).join("").replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;"); }
+  function validDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+  function timestampUtc(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+    if (!validDate(value.slice(0, 10)) || Number(value.slice(11, 13)) > 23 || Number(value.slice(14, 16)) > 59 || Number(value.slice(17, 19)) > 59) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  }
   function foldLine(line) {
     const chunks = [];
     let current = "";
@@ -52,10 +69,10 @@
     const slots = scheduleSlots(scheduleResult).filter((slot) => slot && typeof slot === "object");
     const count = Number.isInteger(daysCount) && daysCount > 0 ? Math.min(daysCount, 366) : 0;
     const startDate = scheduleResult?.startDate || scheduleResult?.localDate || slots.find((slot) => slot.localDate)?.localDate || null;
-    const validDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const stamp = timestampUtc(scheduleResult?.generatedAt);
     const timezone = scheduleResult?.timezone || slots[0]?.timezone || "Asia/Kolkata";
     const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AushadhiCheck//Offline Household Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-TIMEZONE:${icsEscape(timezone)}`, "X-WR-CALNAME:AushadhiCheck Reminders"];
-    if (count && validDate(startDate)) {
+    if (count && validDate(startDate) && stamp) {
       for (const [index, slot] of slots.entries()) {
         const time = String(slot.localTime || "");
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) continue;
@@ -67,7 +84,7 @@
         const name = patientName && scheduleResult?.includePatientName === true ? `${medicineName} — ${patientName}` : medicineName;
         const uid = `${stableHash(`${slot.id || index}|${medicineName}|${time}`)}@aushadhicheck.local`;
         const description = `Floating local-time reminder for ${timezone}, based on user-entered prescription information${amount ? `; entered dose: ${amount}` : ""}${slot.mealRule ? `; meal note: ${slot.mealRule}` : ""}. Not medical advice. Follow the prescriber’s instructions; confirm uncertainties with a qualified professional. Calendar reminders may not fire offline and do not confirm administration.`;
-        lines.push("BEGIN:VEVENT", `UID:${uid}`, `DTSTART:${compactDate}T${compactTime}`, `DURATION:PT5M`, `RRULE:FREQ=DAILY;COUNT=${count}`, `SUMMARY:${icsEscape(name)}`, `DESCRIPTION:${icsEscape(description)}`, "STATUS:CONFIRMED", "END:VEVENT");
+        lines.push("BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART:${compactDate}T${compactTime}`, `DURATION:PT5M`, `RRULE:FREQ=DAILY;COUNT=${count}`, `SUMMARY:${icsEscape(name)}`, `DESCRIPTION:${icsEscape(description)}`, "STATUS:CONFIRMED", "END:VEVENT");
       }
     }
     lines.push("END:VCALENDAR");

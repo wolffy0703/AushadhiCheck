@@ -52,13 +52,14 @@ test("ICS output has valid calendar and event structure with recurring local rem
   const ics = generateICS("Private patient label", { startDate: "2026-04-01", timezone: "Asia/Kolkata", slots: [
     { id: "dose-a", localTime: "08:15", medicineName: "Example medicine", doseAmount: 1, doseUnit: "tablet", mealRule: "AFTER_FOOD" },
     { id: "dose-b", localTime: "20:30", medicineName: "Evening medicine", doseAmount: 0.5, doseUnit: "tablet" }
-  ] }, 7);
+  ], generatedAt: "2026-04-01T07:00:00Z" }, 7);
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
   assert.match(ics, /VERSION:2\.0/);
   assert.match(ics, /END:VCALENDAR\r\n$/);
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
   assert.equal((ics.match(/END:VEVENT/g) || []).length, 2);
   assert.match(ics, /DTSTART:20260401T081500/);
+  assert.match(ics, /DTSTAMP:20260401T070000Z/);
   assert.match(ics, /RRULE:FREQ=DAILY;COUNT=7/);
   assert.match(ics, /X-WR-TIMEZONE:Asia\/Kolkata/);
   assert.match(ics, /not medical advice/i);
@@ -67,7 +68,7 @@ test("ICS output has valid calendar and event structure with recurring local rem
 
 test("ICS escapes text, folds long lines, omits names by default, and has stable UIDs", () => {
   const slot = { id: "dose-long", localTime: "09:00", medicineName: `Long, medicine; with\\slash ${"x".repeat(80)}`, doseAmount: 1, doseUnit: "capsule" };
-  const args = ["Sensitive label", { startDate: "2026-04-01", slots: [slot] }, 2];
+  const args = ["Sensitive label", { startDate: "2026-04-01", generatedAt: "2026-04-01T07:00:00Z", slots: [slot] }, 2];
   const ics = generateICS(...args);
   assert.match(ics, /SUMMARY:Long\\, medicine\\; with\\\\slash/);
   assert.equal(ics.includes("Sensitive label"), false);
@@ -81,4 +82,11 @@ test("ICS with no explicit start date creates a valid calendar without fabricate
   assert.match(ics, /BEGIN:VCALENDAR/);
   assert.match(ics, /END:VCALENDAR/);
   assert.equal(ics.includes("BEGIN:VEVENT"), false);
+});
+
+test("ICS rejects malformed dates and timestamps and escapes bare carriage returns", () => {
+  const bad = generateICS("", { startDate: "2026-02-31", generatedAt: "2026-02-31T07:00:00Z", slots: [{ localTime: "08:00", medicineName: "A\rB\u0000C" }] }, 5);
+  assert.equal(bad.includes("BEGIN:VEVENT"), false);
+  const safe = generateICS("", { startDate: "2026-04-01", generatedAt: "2026-04-01T07:00:00Z", slots: [{ localTime: "08:00", medicineName: "A\rB\u0000C" }] }, 5);
+  assert.match(safe, /SUMMARY:A\\nB�C/);
 });

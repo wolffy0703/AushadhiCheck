@@ -39,7 +39,7 @@
     if (!phases.length || phases.some((p) => !Number.isInteger(p.days) || p.days <= 0 || !Number.isFinite(p.dosePerIntake) || p.dosePerIntake < 0 || !Number.isFinite(p.frequencyPerDay) || p.frequencyPerDay < 0)) {
       return { status: "unresolved", issues: [{ kind: "invalid_phase", message: "Every course phase needs positive integer days and explicit non-negative dose and frequency." }], disclaimer: disclaimer() };
     }
-    const startValue = medicine.courseStartDate || medicine.startDate || medicine.course?.startDate || referenceDate;
+    const startValue = medicine.courseStartDate || medicine.startDate || medicine.course?.startDate;
     const start = parseDate(startValue);
     if (!start) return { status: "unresolved", issues: [{ kind: "invalid_start_date", message: "Course start date is missing or invalid." }], disclaimer: disclaimer() };
     let expectedPhaseStart = start;
