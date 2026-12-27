@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">AushadhiCheck offline architecture and numbered data flow</title>
+  <desc id="desc">Static browser interface, local persistence, five deterministic engines, and Node built-in tests. Numbered flow begins with user-entered prescription information and ends in safety alerts, a caregiver chart, and calendar reminders.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#35536b"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #183247; }
+      .title { font-size: 28px; font-weight: 700; }
+      .subtitle { font-size: 15px; fill: #405b70; }
+      .heading { font-size: 17px; font-weight: 700; }
+      .body { font-size: 14px; }
+      .small { font-size: 12px; }
+      .box { fill: #ffffff; stroke: #42677f; stroke-width: 2; rx: 12; }
+      .engine { fill: #edf6fb; stroke: #42677f; stroke-width: 2; rx: 10; }
+      .storage { fill: #f3f0ff; stroke: #7663a4; stroke-width: 2; rx: 10; }
+      .output { fill: #eff8f1; stroke: #538362; stroke-width: 2; rx: 10; }
+      .test { fill: #fff6e8; stroke: #a47730; stroke-width: 2; rx: 10; }
+      .line { stroke: #35536b; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+      .dash { stroke-dasharray: 7 5; }
+      .num { fill: #183247; }
+      .numtext { font-size: 13px; font-weight: 700; fill: #fff; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1200" height="800" fill="#f7fafc"/>
+  <text x="40" y="48" class="title">AushadhiCheck — offline browser architecture</text>
+  <text x="40" y="76" class="subtitle">Static app • zero dependencies • no server or external API keys • informational and organizational only</text>
+
+  <!-- Browser UI -->
+  <rect x="40" y="130" width="250" height="270" class="box"/>
+  <text x="62" y="162" class="heading">Browser UI · public/</text>
+  <text x="62" y="190" class="body">Vanilla HTML, CSS, JS</text>
+  <circle cx="59" cy="220" r="13" class="num"/><text x="59" y="225" class="numtext">1</text>
+  <text x="82" y="225" class="body">Enter prescription details</text>
+  <text x="62" y="254" class="body">Caregiver review and edit</text>
+  <text x="62" y="280" class="body">Keyboard accessible</text>
+  <text x="62" y="306" class="body">Runs from local static files</text>
+  <text x="62" y="351" class="small">No network required for core flows</text>
+
+  <!-- Persistence -->
+  <rect x="40" y="455" width="250" height="150" class="storage"/>
+  <text x="62" y="487" class="heading">Local persistence</text>
+  <text x="62" y="516" class="body">LocalStorage / IndexedDB</text>
+  <text x="62" y="542" class="body">Current browser profile only</text>
+  <text x="62" y="575" class="small">No accounts, telemetry, or sync</text>
+
+  <!-- Core engines group -->
+  <rect x="360" y="120" width="490" height="510" fill="#eaf1f5" stroke="#9aabb7" stroke-width="1.5" rx="16"/>
+  <text x="385" y="151" class="heading">Pure deterministic engines · src/lib/</text>
+  <text x="385" y="174" class="small">Explicit inputs → structured results / issues</text>
+
+  <rect x="390" y="196" width="205" height="100" class="engine"/>
+  <text x="408" y="224" class="heading">saltDatabase.js</text>
+  <text x="408" y="250" class="body">Versioned mappings</text>
+  <text x="408" y="273" class="body">with source provenance</text>
+
+  <rect x="615" y="196" width="205" height="100" class="engine"/>
+  <text x="633" y="224" class="heading">saltGuard.js</text>
+  <text x="633" y="250" class="body">Duplicate salts and</text>
+  <text x="633" y="273" class="body">daily reference checks</text>
+
+  <rect x="390" y="325" width="205" height="100" class="engine"/>
+  <text x="408" y="353" class="heading">doseScheduler.js</text>
+  <text x="408" y="379" class="body">Meal / time / spacing</text>
+  <text x="408" y="402" class="body">constraints or conflicts</text>
+
+  <rect x="615" y="325" width="205" height="100" class="engine"/>
+  <text x="633" y="353" class="heading">taperEngine.js</text>
+  <text x="633" y="379" class="body">Explicit phases and</text>
+  <text x="633" y="402" class="body">strip projections</text>
+
+  <rect x="503" y="464" width="205" height="100" class="engine"/>
+  <text x="521" y="492" class="heading">exportGenerators.js</text>
+  <text x="521" y="518" class="body">A4 SVG + .ics strings</text>
+  <text x="521" y="541" class="body">with safety disclaimers</text>
+
+  <!-- Outputs -->
+  <rect x="920" y="140" width="240" height="195" class="output"/>
+  <text x="944" y="174" class="heading">Review outputs</text>
+  <circle cx="939" cy="207" r="13" class="num"/><text x="939" y="212" class="numtext">4</text>
+  <text x="962" y="212" class="body">Safety alerts / conflicts</text>
+  <text x="944" y="246" class="body">Uncertainty stays visible</text>
+  <text x="944" y="274" class="body">Never clinical clearance</text>
+  <text x="944" y="311" class="small">User confirms with professional</text>
+
+  <rect x="920" y="385" width="240" height="195" class="output"/>
+  <text x="944" y="419" class="heading">Caregiver exports</text>
+  <circle cx="939" cy="452" r="13" class="num"/><text x="939" y="457" class="numtext">5</text>
+  <text x="962" y="457" class="body">Printable A4 SVG chart</text>
+  <text x="944" y="491" class="body">.ics calendar reminders</text>
+  <text x="944" y="519" class="body">Minimal data, clear disclaimer</text>
+  <text x="944" y="556" class="small">Generated locally in browser</text>
+
+  <!-- Tests -->
+  <rect x="360" y="675" width="490" height="85" class="test"/>
+  <text x="385" y="710" class="heading">Node built-in test suite</text>
+  <text x="385" y="738" class="body">node --test · synthetic fixtures · no dependencies or DOM</text>
+
+  <!-- Flow arrows -->
+  <path d="M290 250 C330 250 340 245 390 245" class="line"/>
+  <circle cx="330" cy="225" r="13" class="num"/><text x="330" y="230" class="numtext">2</text>
+  <path d="M290 510 C330 510 335 390 390 390" class="line dash"/>
+  <text x="298" y="486" class="small">load / save</text>
+  <path d="M595 246 L615 246" class="line"/>
+  <path d="M595 375 C730 375 825 220 920 220" class="line"/>
+  <circle cx="856" cy="230" r="13" class="num"/><text x="856" y="235" class="numtext">3</text>
+  <path d="M820 375 C875 375 875 470 920 470" class="line"/>
+  <path d="M708 514 C810 514 840 500 920 500" class="line"/>
+  <path d="M615 296 C570 310 570 325 570 325" class="line dash"/>
+  <path d="M708 564 C708 625 660 640 660 675" class="line dash"/>
+  <path d="M450 425 C450 625 500 640 500 675" class="line dash"/>
+
+  <text x="40" y="770" class="small">All medicine facts remain user-entered and require verification. Storage, rules, schedules, and exports do not replace professional care.</text>
+</svg>
