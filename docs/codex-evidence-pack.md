@@ -29,7 +29,7 @@ Git hashes and author timestamps below are taken from the repository history (`g
 | **5. Review — PR merge** — `a16ea03af08dddd6fa306bc4ad4d8c5b0eab93bb` | 2026-12-28 13:53:13 +05:30 | Merge the Stage 5 review branch. | Git records GitHub Pull Request **#1**, merging `feat/stage5-safety-and-e2e-review` into `main`. The project workshop record identifies `@codex review` as part of this review workflow. | Merge of the Stage 5 files listed above |
 | **6. Document** — `b781f6c96739731c2153f9e8989477d875386f1f` | 2026-12-28 13:55:40 +05:30 | Write judge-ready project overview and a simple caregiver guide. | Documented feature scope, local verification, lifecycle progression, and the three-step demo/entry/export workflow with the safety boundary. | `README.md`; `docs/USER-GUIDE.md` |
 | **7. Ship** — `86eeca3ed0ca73ebf665c2034f1f02d1e9d71927` | 2026-12-28 14:04:11 +05:30 | Prepare root entry and repository-relative asset paths for GitHub Pages subpath deployment. | Added a root redirect with a visible fallback and the live-demo URL. Existing app, manifest, and service-worker asset paths were checked as relative to the `/AushadhiCheck/public/` deployment path. | `index.html`; `README.md` |
-| **8. Automate** — Stage 8 implementation commit **`TO_BE_FILLED_AFTER_COMMIT`** | **`TO_BE_FILLED_AFTER_COMMIT`** | Add Node 24 GitHub Actions CI, inspect the complete commit history and workspace artifacts, and generate this evidence pack. | Configure push/PR-to-main and weekly CI; run `node --check` on all core/UI/service-worker scripts and `node --test`; record project metadata, stage decisions, outputs, and safety evidence. | `.github/workflows/ci.yml`; `docs/codex-evidence-pack.md` |
+| **8. Automate** — `9d2ea674cbf89e7837ba578bc627a0cb2a1fd254` | 2026-12-28 14:13:29 +05:30 | Add Node 24 GitHub Actions CI, inspect the complete commit history and workspace artifacts, and generate this evidence pack. | Configure push/PR-to-main and weekly CI; run `node --check` on all core/UI/service-worker scripts and `node --test`; record project metadata, stage decisions, outputs, and safety evidence. | `.github/workflows/ci.yml`; `docs/codex-evidence-pack.md` |
 
 ### Prompt-to-output progression
 
@@ -98,5 +98,5 @@ The workflow is defined in `.github/workflows/ci.yml`. Its first hosted run occu
 
 ## Repository provenance
 
-All pre-Stage-8 commits, including the PR merge, are listed above with their exact hash, author timestamp, subject, and changed file groups, as emitted by `git log --stat --reverse`. The Stage 8 implementation commit and its recorded time are filled in after the requested commit is created so the final pack can cite repository-generated provenance rather than guessed metadata.
+All pre-Stage-8 commits, including the PR merge, are listed above with their exact hash, author timestamp, subject, and changed file groups, as emitted by `git log --stat --reverse`. The Stage 8 implementation commit above is the requested automation/evidence commit. This final pack revision records its repository-generated hash and author timestamp; the revision is committed immediately afterward so the submitted file contains exact Stage 8 provenance.
 
