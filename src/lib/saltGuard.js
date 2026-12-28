@@ -98,6 +98,7 @@
         const count = doses === null ? null : doses;
         const amount = count === null ? null : mgPerAdministration(medicine, ingredient, ingredients.length);
         const totalMg = amount === null ? null : amount * count;
+        if (amount === null && count !== null) unresolved.push({ kind: "cannot_verify", medicine: name, ingredient: ingredient.name, reason: "Dose amount or compatible dose unit is missing or invalid; cumulative milligrams cannot be calculated." });
         const group = perSalt.get(ingredient.id) || { ingredientId: ingredient.id, ingredientName: ingredient.name, medicines: [], totalMg: 0, complete: true, maximums: [], sources: [], referenceContextUnresolved: false };
         group.medicines.push({ id: medicine.id || `medicine-${index + 1}`, name, totalMg });
         if (totalMg === null) group.complete = false;

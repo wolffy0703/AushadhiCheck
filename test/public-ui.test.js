@@ -17,6 +17,7 @@ test("public UI loads repository UMD engines and local assets only", () => {
     "../src/lib/taperEngine.js",
     "../src/lib/exportGenerators.js"
   ]);
+  assert.ok(scripts.includes("./js/localState.js"));
   for (const ref of [...scripts, "./css/style.css", "./manifest.webmanifest"]) {
     assert.ok(fs.existsSync(path.resolve(root, "public", ref)), `missing local asset: ${ref}`);
   }
@@ -24,12 +25,15 @@ test("public UI loads repository UMD engines and local assets only", () => {
 });
 
 test("offline UI provides local persistence, backup, and PWA cache for every engine", () => {
+  assert.match(app, /AushadhiLocalState/);
   assert.match(app, /localStorage\.setItem/);
   assert.match(app, /localStorage\.getItem/);
+  assert.match(app, /offline cache installation failed/);
   assert.match(html, /Import JSON backup/);
   for (const name of ["saltDatabase.js", "saltGuard.js", "doseScheduler.js", "taperEngine.js", "exportGenerators.js"]) {
     assert.ok(worker.includes(`../src/lib/${name}`), `service worker does not precache ${name}`);
   }
+  assert.ok(worker.includes("./js/localState.js"), "service worker does not precache validated local storage adapter");
   assert.match(app, /serviceWorker/);
   assert.match(html, /not medical advice/i);
   assert.match(html, /chart-preview/);

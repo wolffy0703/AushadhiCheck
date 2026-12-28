@@ -69,7 +69,7 @@ test("missing dose, unknown brand, bad units, and malformed rows remain unresolv
     null
   ], { patientAgeYears: 40 });
   assert.ok(result.alerts.some((item) => item.kind === "cannot_verify"));
-  assert.equal(result.unresolved.length, 2);
+  assert.equal(result.unresolved.length, 4);
   assert.ok(result.alerts.some((item) => item.kind === "cannot_verify"));
   assert.equal(result.totals.find((item) => item.ingredientId === "paracetamol").complete, false);
 });

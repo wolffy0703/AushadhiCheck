@@ -7,6 +7,7 @@
   const scheduler = window.AushadhiDoseScheduler;
   const taper = window.AushadhiTaperEngine;
   const exportsApi = window.AushadhiExportGenerators;
+  const localStateApi = window.AushadhiLocalState;
   const $ = (selector) => document.querySelector(selector);
   const ids = (value) => String(value || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const list = (value) => Array.isArray(value) ? value : [];
@@ -22,6 +23,12 @@
     profile: { id: "local-household", displayLabel: "", timezone: "Asia/Kolkata", routine: { wake: "07:00", breakfast: "08:30", lunch: "13:30", dinner: "20:30", sleep: "22:30" }, adultReferenceContext: false },
     medicines: []
   });
+  let storageIssue = null;
+  const storageAdapter = {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+    removeItem: (key) => localStorage.removeItem(key)
+  };
   let state = loadState();
   let chartSvg = "";
   let analysis = null;
@@ -30,22 +37,18 @@
 
   function loadState() {
     const initial = defaults();
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (!safeObject(saved) || saved.schemaVersion !== 1 || !safeObject(saved.profile) || !Array.isArray(saved.medicines)) return initial;
-      return { ...initial, ...saved, profile: { ...initial.profile, ...saved.profile, routine: { ...initial.profile.routine, ...(safeObject(saved.profile.routine) ? saved.profile.routine : {}) } }, medicines: saved.medicines.filter(safeObject) };
-    } catch {
-      return initial;
-    }
+    if (!localStateApi) return initial;
+    const result = localStateApi.readPlan(storageAdapter, STORAGE_KEY, initial);
+    storageIssue = result.issue;
+    const saved = result.state;
+    return { ...initial, ...saved, profile: { ...initial.profile, ...saved.profile, routine: { ...initial.profile.routine, ...(safeObject(saved.profile.routine) ? saved.profile.routine : {}) } }, medicines: saved.medicines };
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      $("#save-status").textContent = "Saved in this browser";
-    } catch {
-      $("#save-status").textContent = "Browser storage unavailable; export a local backup";
-    }
+    if (storageIssue) { $("#save-status").textContent = storageIssue; return false; }
+    const result = localStateApi.writePlan(storageAdapter, STORAGE_KEY, state);
+    $("#save-status").textContent = result.ok ? "Saved in this browser" : result.issue;
+    return result.ok;
   }
 
   function node(tag, className, text) {
@@ -237,6 +240,7 @@
   }
 
   function loadPreset(kind) {
+    storageIssue = null;
     if (kind === "overlap") {
       state = defaults();
       state.profile.displayLabel = "Synthetic elder demo";
@@ -442,7 +446,7 @@
     preview.srcdoc = chartSvg;
   }
 
-  function renderAll() {
+  function renderAll(persist = true) {
     renderMedicines();
     const medInputs = schedulerInputs();
     const options = state.profile.adultReferenceContext ? { patientAgeYears: 18 } : {};
@@ -453,7 +457,7 @@
     renderSchedule(scheduleResult);
     const stockStatuses = renderStock();
     updateChart(scheduleResult, [...saltResult.alerts, ...saltResult.unresolved, ...scheduleResult.conflicts], stockStatuses);
-    saveState();
+    if (persist) saveState();
   }
 
   function download(filename, content, type) {
@@ -481,7 +485,7 @@
 
   function downloadCalendar() {
     const result = analysis?.scheduleResult || { slots: [] };
-    const calendar = exportsApi.generateICS(state.profile.displayLabel || "", { ...result, startDate: state.referenceDate, timezone: state.profile.timezone }, 7);
+    const calendar = exportsApi.generateICS(state.profile.displayLabel || "", { ...result, startDate: state.referenceDate, timezone: state.profile.timezone, generatedAt: new Date().toISOString() }, 7);
     download("aushadhicheck-reminders.ics", calendar, "text/calendar;charset=utf-8");
   }
 
@@ -493,9 +497,10 @@
     if (!file) return;
     try {
       const imported = JSON.parse(await file.text());
-      if (!safeObject(imported) || imported.schemaVersion !== 1 || !safeObject(imported.profile) || !Array.isArray(imported.medicines)) throw new Error("This file is not a supported AushadhiCheck local backup.");
+      if (!localStateApi.isValidPlan(imported)) throw new Error("This file is not a supported AushadhiCheck local backup.");
       if (!window.confirm("Replace the current local plan with the contents of this backup?")) return;
-      state = { ...defaults(), ...imported, profile: { ...defaults().profile, ...imported.profile, routine: { ...defaults().profile.routine, ...(safeObject(imported.profile.routine) ? imported.profile.routine : {}) } }, medicines: imported.medicines.filter(safeObject) };
+      storageIssue = null;
+      state = { ...defaults(), ...imported, profile: { ...defaults().profile, ...imported.profile, routine: { ...defaults().profile.routine, ...(safeObject(imported.profile.routine) ? imported.profile.routine : {}) } }, medicines: imported.medicines };
       setProfileInputs();
       saveState();
       renderAll();
@@ -519,6 +524,9 @@
     try {
       const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
       $("#offline-status").textContent = registration.active ? (navigator.onLine ? "Offline cache ready" : "Offline mode · cached app") : "Caching app assets for offline use…";
+      if (registration.installing) registration.installing.addEventListener("statechange", (event) => {
+        if (event.target.state === "redundant") $("#offline-status").textContent = "Local app · offline cache installation failed";
+      });
       navigator.serviceWorker.ready.then(() => { $("#offline-status").textContent = navigator.onLine ? "Offline cache ready" : "Offline mode · cached app"; });
     } catch {
       $("#offline-status").textContent = "Local app · service worker could not register";
@@ -548,17 +556,19 @@
     $("#import-json").addEventListener("change", (event) => importBackup(event.target.files[0]));
     $("#clear-data").addEventListener("click", () => {
       if (!window.confirm("Delete this AushadhiCheck plan from this browser profile? This cannot be undone unless you exported a backup.")) return;
-      try { localStorage.removeItem(STORAGE_KEY); } catch { /* The in-memory plan is still cleared. */ }
+      const cleared = localStateApi.clearPlan(storageAdapter, STORAGE_KEY);
+      storageIssue = cleared.ok ? null : cleared.issue;
       state = defaults();
       setProfileInputs();
-      renderAll();
+      renderAll(false);
+      $("#save-status").textContent = cleared.ok ? "Local plan deleted from this browser" : cleared.issue;
     });
     window.addEventListener("online", updateOfflineStatus);
     window.addEventListener("offline", updateOfflineStatus);
   }
 
   function initialize() {
-    if (!db || !guard || !scheduler || !taper || !exportsApi) {
+    if (!db || !guard || !scheduler || !taper || !exportsApi || !localStateApi) {
       document.body.prepend(node("div", "startup-error", "AushadhiCheck engine scripts did not load. Serve the repository root so public/ and src/lib/ are available together."));
       return;
     }

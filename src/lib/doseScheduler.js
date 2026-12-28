@@ -67,6 +67,8 @@
       const dose = medicine.dose || {};
       const doseAmount = dose.amount ?? medicine.dosePerIntake ?? medicine.doseAmount ?? null;
       const doseUnit = dose.unit || medicine.doseUnit || null;
+      const normalizedDoseUnit = String(doseUnit || "").toLowerCase();
+      const doseUnitValid = ["tablet", "tablets", "capsule", "capsules", "ml", "mg", "unit", "units"].includes(normalizedDoseUnit);
       const rule = normalizeRule(dose.mealRule || medicine.mealRule || medicine.foodTiming || "ANYTIME");
       const minSpacingHours = Number(medicine.minimumSpacingHours ?? medicine.schedule?.minimumSpacingHours ?? 0);
       if (count === null || !rule || !Number.isFinite(minSpacingHours) || minSpacingHours < 0) {
@@ -125,8 +127,10 @@
         mealRule: rule,
         mealAnchor: candidate.anchor,
         minimumSpacingHours: minSpacingHours,
-        status: typeof doseAmount === "number" && Number.isFinite(doseAmount) && doseAmount > 0 ? "scheduled" : "unresolved",
-        issues: typeof doseAmount === "number" && Number.isFinite(doseAmount) && doseAmount > 0 ? [] : [{ kind: doseAmount === null ? "dose_amount_missing" : "dose_amount_invalid", message: "Time is placed from entered frequency and food rule, but dose amount is missing or invalid." }]
+        status: typeof doseAmount === "number" && Number.isFinite(doseAmount) && doseAmount > 0 && doseUnitValid ? "scheduled" : "unresolved",
+        issues: typeof doseAmount !== "number" || !Number.isFinite(doseAmount) || doseAmount <= 0
+          ? [{ kind: doseAmount === null ? "dose_amount_missing" : "dose_amount_invalid", message: "Time is placed from entered frequency and food rule, but dose amount is missing or invalid." }]
+          : doseUnitValid ? [] : [{ kind: "dose_unit_missing_or_invalid", message: "Time is placed from entered timing constraints, but dose unit is missing or unresolved." }]
       }));
     }
     slots.sort((a, b) => a.minuteOfDay - b.minuteOfDay || String(a.medicineName).localeCompare(String(b.medicineName)));

@@ -95,7 +95,7 @@ test("taper rejects missing frequency or invalid dates", () => {
 });
 
 test("export generators produce printable SVG and recurring RFC 5545 calendar", () => {
-  const schedule = { startDate: "2026-01-01", slots: [{ id: "s1", localTime: "08:00", medicineName: "Example <medicine>", doseAmount: 1, doseUnit: "tablet", mealRule: "AFTER_FOOD" }] };
+  const schedule = { startDate: "2026-01-01", generatedAt: "2026-01-01T07:00:00Z", slots: [{ id: "s1", localTime: "08:00", medicineName: "Example <medicine>", doseAmount: 1, doseUnit: "tablet", mealRule: "AFTER_FOOD" }] };
   const svg = generateFridgeChartSVG("Household", schedule, [], [], "2026-01-01T08:00:00Z");
   assert.match(svg, /width="1122" height="794"/);
   assert.match(svg, /not medical advice or clinical approval/i);
