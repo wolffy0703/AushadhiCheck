@@ -1,0 +1,35 @@
+name: AushadhiCheck CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Node.js 24 verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Check JavaScript syntax
+        run: |
+          for file in src/lib/*.js public/js/app.js public/sw.js; do
+            node --check "$file"
+          done
+
+      - name: Run built-in test suite
+        run: node --test
