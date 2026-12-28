@@ -2,6 +2,8 @@
 
 **An offline-first household organizer for prescription schedules and medicine-strip stock.** AushadhiCheck helps Indian families put user-entered medicine details, meal timing, duplicate-salt prompts, taper phases, and strip counts into one local plan.
 
+**Live demo:** [https://wolffy0703.github.io/AushadhiCheck/](https://wolffy0703.github.io/AushadhiCheck/)
+
 > **Household safety notice:** AushadhiCheck is informational and organizational only. It does not diagnose, prescribe, approve a regimen, or tell anyone to start, stop, change, or catch up on a dose. Follow the prescriber's instructions, check each physical medicine pack, and ask a qualified health professional about uncertainty. Alerts and schedules are not clinical clearance.
 
 ## Features
